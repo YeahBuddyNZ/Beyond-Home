@@ -27,3 +27,6 @@ DerivedData/
 .DS_Store
 *.log
 # <<< Beyond version control standard
+
+# TestFlight archives from scripts/testflight.sh
+/build/testflight/
