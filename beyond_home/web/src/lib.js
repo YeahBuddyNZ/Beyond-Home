@@ -274,6 +274,27 @@ export function boxTries(last) {
 	return [last, ...names].filter((a, i, all) => a && all.indexOf(a) === i);
 }
 
+// Pairing and setup misses ("Super Mario" style): a miss is never a dead end. The headline stays kind, what the
+// person typed is kept, and each go at it gets a different tip. 'code' is a code typed on the box, 'box' is the
+// phone looking for the box. tries counts misses so far, starting at 1.
+const RETRY_TIPS = {
+	code: [
+		'Check the code on the screen it came from. It uses letters and numbers, and no 0 or 1.',
+		'Codes only last ten minutes. If it has been a while, open the phone app or Beyond TV again for a fresh one.',
+		'Still stuck? Make sure the phone or TV is on the same home Wi-Fi as this box, then try the new code.',
+	],
+	box: [
+		'Check this phone is on your home Wi-Fi, not mobile data.',
+		'Turn off any VPN, then press Look again.',
+		'Type the box’s address instead. Your router’s app lists it, or Settings on the box shows it.',
+	],
+};
+export const retryHeading = 'Not quite, have another go';
+export function retryTip(kind, tries) {
+	const tips = RETRY_TIPS[kind] || RETRY_TIPS.code;
+	return tips[Math.min(Math.max(1, Math.floor(tries) || 1), tips.length) - 1];
+}
+
 // A phone's name for the box's list, from what the browser says it is.
 export function phoneName(userAgent) {
 	const ua = String(userAgent || '');

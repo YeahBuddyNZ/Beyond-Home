@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item"
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert"
 import { useEvery } from "@/hooks/use-every"
-import { boxAddress } from "@/lib.js"
+import { boxAddress, retryHeading, retryTip } from "@/lib.js"
 import { box, findBox, pairing, startPairing } from "@/phone"
 import { Centred, Heading } from "./Centred"
 
@@ -18,18 +18,24 @@ export function Connect({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>(waiting?.code ? { at: "code", code: waiting.code } : { at: "looking" })
   const [address, setAddress] = useState("")
   const [problem, setProblem] = useState("")
+  const [misses, setMisses] = useState(0)
 
   const pairWith = async (base: string) => {
     try {
       setStep({ at: "code", code: await startPairing(base) })
     } catch (e) {
+      setMisses((n) => n + 1)
       setStep({ at: "type", missed: e instanceof Error ? e.message : "The box didn’t answer." })
     }
   }
 
   useEffect(() => {
     if (step.at !== "looking") return
-    findBox().then((base) => (base ? pairWith(base) : setStep({ at: "type" })))
+    findBox().then((base) => {
+      if (base) return pairWith(base)
+      setMisses((n) => n + 1)
+      setStep({ at: "type" })
+    })
   }, [step.at])
 
   useEvery(3000, async () => {
@@ -46,7 +52,10 @@ export function Connect({ onDone }: { onDone: () => void }) {
     setStep({ at: "looking" })
     const found = await findBox(base)
     if (found) pairWith(found)
-    else setStep({ at: "type", missed: "Nothing answered at " + address.trim() + "." })
+    else {
+      setMisses((n) => n + 1)
+      setStep({ at: "type", missed: "Nothing answered at " + address.trim() + "." })
+    }
   }
 
   if (step.at === "looking")
@@ -83,12 +92,15 @@ export function Connect({ onDone }: { onDone: () => void }) {
 
   return (
     <Centred>
-      <Heading title="Where’s your Beyond Home box?" lead="It didn’t answer by itself. Check this phone is on your home Wi-Fi, or type the box’s address." />
-      {step.missed && (
+      <Heading title="Where’s your Beyond Home box?" lead="It didn’t answer by itself. Nothing is lost, so have another go or type the box’s address." />
+      {(step.missed || misses > 0) && (
         <Alert variant="warning">
           <WifiOffIcon />
-          <AlertTitle>Couldn’t reach it</AlertTitle>
-          <AlertDescription>{step.missed}</AlertDescription>
+          <AlertTitle>{retryHeading}</AlertTitle>
+          <AlertDescription>
+            {step.missed ? step.missed + " " : ""}
+            {retryTip("box", misses)}
+          </AlertDescription>
         </Alert>
       )}
       <form

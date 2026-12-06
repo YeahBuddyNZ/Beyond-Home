@@ -158,3 +158,14 @@ test('sizes in plain words', () => {
 	assert.equal(lib.sizeWords(1_200_000_000), '1.2 GB');
 	assert.equal(lib.sizeWords(2_000_000_000), '2 GB');
 });
+
+test('a pairing miss is kind, never blames, and gives a new tip each go', () => {
+	assert.equal(lib.retryHeading, 'Not quite, have another go');
+	for (const kind of ['code', 'box']) {
+		const tips = [1, 2, 3].map((n) => lib.retryTip(kind, n));
+		assert.equal(new Set(tips).size, 3, kind + ' tips differ each go');
+		assert.equal(lib.retryTip(kind, 99), tips[2], 'later goes keep the last tip');
+		assert.equal(lib.retryTip(kind, 0), tips[0]);
+		for (const x of [lib.retryHeading, ...tips]) assert.ok(!/\u2014/.test(x) && !/\b(wrong|failed|invalid)\b/i.test(x), x);
+	}
+});

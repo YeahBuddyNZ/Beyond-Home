@@ -3,10 +3,11 @@ import { toast } from "sonner"
 import { SmartphoneIcon, TvIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { home } from "@/api"
+import { retryHeading, retryTip } from "@/lib.js"
 import type { PairedTv } from "@/lib/types"
 
 // Beyond TV on the TVs in the house, and the Beyond Home phone app: each shows a code, somebody types it here.
@@ -14,6 +15,7 @@ export function TvsCard() {
   const [tvs, setTvs] = useState<PairedTv[] | null>(null)
   const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)
+  const [misses, setMisses] = useState(0)
 
   useEffect(() => {
     home.tvs().then(setTvs, () => setTvs([]))
@@ -24,9 +26,11 @@ export function TvsCard() {
     try {
       setTvs(await home.pairTv(code))
       setCode("")
+      setMisses(0)
       toast.success("Paired. Your rooms show there in a few seconds.")
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "That didn’t work. Try again.")
+    } catch {
+      // The typed code stays put so a small slip is one edit away.
+      setMisses((n) => n + 1)
     }
     setBusy(false)
   }
@@ -87,7 +91,13 @@ export function TvsCard() {
               placeholder="ABC234"
               className="font-mono uppercase tracking-widest"
               onChange={(e) => setCode(e.target.value)}
+              aria-invalid={misses > 0 ? true : undefined}
             />
+            {misses > 0 && (
+              <FieldError role="alert">
+                {retryHeading}. {retryTip("code", misses)}
+              </FieldError>
+            )}
             <FieldDescription>The code works for ten minutes. Taking one off here stops it straight away.</FieldDescription>
           </Field>
           <Button type="submit" className="self-start" disabled={busy || !code.trim()}>

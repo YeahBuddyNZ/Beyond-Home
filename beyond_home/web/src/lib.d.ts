@@ -35,3 +35,6 @@ export function phoneName(userAgent: string): string
 export function keptGone(keptIds: string[], library: MusicLibrary | null): string[]
 export function keptLibrary(kept: { album: MusicAlbum; tracks: MusicTrack[] }[]): MusicLibrary
 export function sizeWords(bytes: number): string
+
+export const retryHeading: string
+export function retryTip(kind: 'code' | 'box', tries: number): string
